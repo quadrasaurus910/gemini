@@ -4,9 +4,8 @@
   --card-bg: #1e2a2f;
   --card-border: #d4af37;
   --text-main: #f8fafc;
-  --accent-red: #e63946;
   --accent-gold: #ffd166;
-  --flip-duration: 0.45s;
+  --flip-duration: 420ms;
 }
 
 * {
@@ -24,7 +23,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.5s ease;
 }
 
 /* --- Layer 1: Background Photos --- */
@@ -37,14 +35,14 @@ body {
 
 .photo-frame {
   position: absolute;
-  width: clamp(90px, 16vw, 220px);
+  width: clamp(92px, 15vw, 220px);
   aspect-ratio: 4 / 3;
-  border-radius: 12px;
-  border: 3px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: 14px;
+  border: 3px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.08);
   overflow: hidden;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
-  opacity: 0.72;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+  opacity: 0.78;
 }
 
 .photo-frame img {
@@ -54,12 +52,12 @@ body {
   display: block;
 }
 
-.photo-1 { top: 4%; left: 3%; transform: rotate(-6deg); }
-.photo-2 { top: 4%; right: 3%; transform: rotate(5deg); }
-.photo-3 { bottom: 4%; left: 4%; transform: rotate(4deg); }
-.photo-4 { bottom: 4%; right: 4%; transform: rotate(-5deg); }
+.photo-1 { top: 3.5%; left: 3%; transform: rotate(-5deg); }
+.photo-2 { top: 3.5%; right: 3%; transform: rotate(5deg); }
+.photo-3 { bottom: 3.5%; left: 3.5%; transform: rotate(4deg); }
+.photo-4 { bottom: 3.5%; right: 3.5%; transform: rotate(-4deg); }
 
-/* --- Layer 2: Falling Snow --- */
+/* --- Layer 2: Snow Canvas --- */
 #snow-canvas {
   position: fixed;
   inset: 0;
@@ -76,52 +74,51 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(1rem, 4vh, 2.5rem);
+  gap: clamp(1rem, 3.5vh, 2.5rem);
   text-align: center;
 }
 
 .title {
-  font-size: clamp(1.4rem, 4vw, 3rem);
-  letter-spacing: 0.08em;
+  font-size: clamp(1.4rem, 3.8vw, 3rem);
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--accent-gold);
-  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
 }
 
-/* --- Timer & Blocky Flip Cards --- */
 .timer-stage {
   position: relative;
   display: grid;
   place-items: center;
-  perspective: 1200px;
+  perspective: 1400px;
 }
 
 .timer-grid {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.35rem, 1.5vw, 1.1rem);
+  gap: clamp(0.35rem, 1.4vw, 1.25rem);
   transition: transform 0.9s cubic-bezier(0.55, -0.3, 0.7, 0.1), opacity 0.8s ease;
 }
 
 .digit-card {
-  width: clamp(62px, 16vw, 185px);
-  height: clamp(92px, 23vw, 260px);
-  background: linear-gradient(180deg, #27373e 0%, var(--card-bg) 49%, #141c20 50%, #1d282d 100%);
-  border: clamp(2px, 0.4vw, 5px) solid var(--card-border);
-  border-radius: clamp(8px, 1.5vw, 20px);
+  width: clamp(64px, 15vw, 195px);
+  height: clamp(94px, 22vw, 275px);
+  background: linear-gradient(180deg, #2b3d45 0%, var(--card-bg) 49%, #131b1f 50%, #1d292e 100%);
+  border: clamp(2px, 0.35vw, 5px) solid var(--card-border);
+  border-radius: clamp(10px, 1.4vw, 22px);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: "Impact", "Arial Black", sans-serif;
-  font-size: clamp(3.2rem, 12vw, 10.5rem);
+  font-size: clamp(3.3rem, 11.5vw, 11rem);
   line-height: 1;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
   transform-style: preserve-3d;
   position: relative;
 }
 
-/* Center hinge line for the blocky flip clock look */
+/* Center crease line where the card folds into a thin line */
 .digit-card::after {
   content: "";
   position: absolute;
@@ -129,76 +126,75 @@ body {
   right: 0;
   top: 50%;
   height: 3px;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(0, 0, 0, 0.75);
   pointer-events: none;
 }
 
 .colon {
   font-family: "Impact", "Arial Black", sans-serif;
-  font-size: clamp(2.8rem, 10vw, 8.5rem);
+  font-size: clamp(2.8rem, 9.5vw, 9rem);
   color: var(--accent-gold);
   padding-bottom: 0.1em;
 }
 
-/* Flip animation triggered only on changed digits */
-.digit-card.flipping {
-  animation: flipFold var(--flip-duration) ease-in-out;
+/* Fold collapses to thin horizontal line at 50% and opens back out at 100% */
+.digit-card.folding {
+  animation: foldThin var(--flip-duration) linear forwards;
 }
 
-@keyframes flipFold {
-  0%   { transform: rotateX(0deg) scale(1); }
-  50%  { transform: rotateX(-90deg) scale(1.06); }
-  100% { transform: rotateX(0deg) scale(1); }
+@keyframes foldThin {
+  0%   { transform: rotateX(0deg) scaleY(1) scaleX(1); }
+  50%  { transform: rotateX(88deg) scaleY(0.06) scaleX(1.04); }
+  100% { transform: rotateX(0deg) scaleY(1) scaleX(1); }
 }
 
 /* --- Final Minute Escalation --- */
 body.phase-final-minute {
   --card-border: #ff595e;
-  --flip-duration: 0.38s;
+  --flip-duration: 340ms;
   animation: subtlePulse 1.5s infinite ease-in-out;
 }
 
 @keyframes subtlePulse {
   0%, 100% { box-shadow: inset 0 0 0 rgba(230, 57, 70, 0); }
-  50%      { box-shadow: inset 0 0 90px rgba(230, 57, 70, 0.35); }
+  50%      { box-shadow: inset 0 0 100px rgba(230, 57, 70, 0.35); }
 }
 
-body.phase-final-minute .digit-card.flipping {
-  animation: flipFoldExaggerated var(--flip-duration) cubic-bezier(0.25, 1.5, 0.5, 1);
+body.phase-final-minute .digit-card.folding {
+  animation: foldThinExaggerated var(--flip-duration) linear forwards;
 }
 
-@keyframes flipFoldExaggerated {
-  0%   { transform: rotateX(0deg) scale(1); }
-  45%  { transform: rotateX(-110deg) scale(1.16); }
-  100% { transform: rotateX(0deg) scale(1); }
+@keyframes foldThinExaggerated {
+  0%   { transform: rotateX(0deg) scaleY(1) scaleX(1); }
+  50%  { transform: rotateX(92deg) scaleY(0.05) scaleX(1.16); }
+  100% { transform: rotateX(0deg) scaleY(1) scaleX(1); }
 }
 
 /* --- Final 10 Seconds Intensity --- */
 body.phase-final-ten {
   --card-border: #ff2a2a;
-  --flip-duration: 0.32s;
-  animation: intensePulse 0.5s infinite alternate;
+  --flip-duration: 280ms;
+  animation: intensePulse 0.45s infinite alternate;
 }
 
 @keyframes intensePulse {
-  from { box-shadow: inset 0 0 30px rgba(230, 57, 70, 0.35); }
-  to   { box-shadow: inset 0 0 150px rgba(255, 30, 30, 0.72); }
+  from { box-shadow: inset 0 0 35px rgba(230, 57, 70, 0.4); }
+  to   { box-shadow: inset 0 0 165px rgba(255, 30, 30, 0.78); }
 }
 
 body.phase-final-ten .digit-card {
   color: #fff3f3;
-  text-shadow: 0 0 22px rgba(255, 42, 42, 0.85);
+  text-shadow: 0 0 24px rgba(255, 42, 42, 0.9);
 }
 
-body.phase-final-ten .digit-card.flipping {
-  animation: flipFoldIntense var(--flip-duration) cubic-bezier(0.2, 1.7, 0.4, 1);
+body.phase-final-ten .digit-card.folding {
+  animation: foldThinIntense var(--flip-duration) linear forwards;
 }
 
-@keyframes flipFoldIntense {
-  0%   { transform: rotateX(0deg) rotateZ(0deg) scale(1); }
-  40%  { transform: rotateX(-130deg) rotateZ(-4deg) scale(1.26); }
-  75%  { transform: rotateX(15deg) rotateZ(3deg) scale(1.1); }
-  100% { transform: rotateX(0deg) rotateZ(0deg) scale(1); }
+@keyframes foldThinIntense {
+  0%   { transform: rotateX(0deg) rotateZ(0deg) scaleY(1) scaleX(1); }
+  50%  { transform: rotateX(95deg) rotateZ(-4deg) scaleY(0.04) scaleX(1.26); }
+  100% { transform: rotateX(0deg) rotateZ(0deg) scaleY(1) scaleX(1); }
 }
 
 /* --- Finished: Roll Away & Time's Up! --- */
@@ -213,17 +209,17 @@ body.state-finished .timer-grid {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(0.1rem, 0.8vw, 0.6rem);
+  gap: clamp(0.15rem, 0.8vw, 0.7rem);
   font-family: "Impact", "Arial Black", sans-serif;
-  font-size: clamp(2.8rem, 11vw, 9rem);
+  font-size: clamp(3rem, 11vw, 10rem);
   color: var(--accent-gold);
-  text-shadow: 0 0 25px rgba(230, 57, 70, 0.9), 0 6px 0 #7a141d;
+  text-shadow: 0 0 28px rgba(230, 57, 70, 0.95), 0 6px 0 #7a141d;
   opacity: 0;
   pointer-events: none;
 }
 
 .times-up .space {
-  width: clamp(0.6rem, 2.5vw, 2rem);
+  width: clamp(0.7rem, 2.5vw, 2.2rem);
 }
 
 body.state-finished .times-up {
@@ -251,7 +247,7 @@ body.state-finished .times-up span {
   100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
 }
 
-/* --- Snowflake Button & Controls --- */
+/* --- Controls --- */
 .controls {
   display: flex;
   flex-direction: column;
@@ -260,11 +256,11 @@ body.state-finished .times-up span {
 }
 
 .snowflake-btn {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.22), rgba(20, 60, 75, 0.75));
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24), rgba(20, 60, 75, 0.8));
   border: 3px solid var(--accent-gold);
   border-radius: 50%;
-  width: clamp(92px, 18vw, 130px);
-  height: clamp(92px, 18vw, 130px);
+  width: clamp(92px, 14vw, 145px);
+  height: clamp(92px, 14vw, 145px);
   color: #fff;
   cursor: pointer;
   display: flex;
@@ -292,12 +288,12 @@ body.state-finished .times-up span {
 }
 
 .snowflake-fallback {
-  font-size: clamp(2rem, 6vw, 3rem);
+  font-size: clamp(2rem, 5vw, 3.2rem);
   line-height: 1;
 }
 
 .btn-label {
-  font-size: clamp(0.7rem, 1.8vw, 0.9rem);
+  font-size: clamp(0.75rem, 1.5vw, 1rem);
   font-weight: bold;
   letter-spacing: 0.1em;
 }
@@ -306,12 +302,40 @@ body.state-finished .times-up span {
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(255, 255, 255, 0.35);
   color: #e2e8f0;
-  padding: 0.4rem 1rem;
+  padding: 0.45rem 1.1rem;
   border-radius: 999px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: clamp(0.85rem, 1.2vw, 1.05rem);
 }
 
 .reset-btn:hover {
   background: rgba(255, 255, 255, 0.15);
+}
+
+/* --- Widescreen TV Boost --- */
+@media (min-width: 1280px) {
+  .title {
+    font-size: clamp(2.4rem, 3.4vw, 4.2rem);
+  }
+
+  .digit-card {
+    width: clamp(150px, 14.5vw, 260px);
+    height: clamp(210px, 21vw, 360px);
+    font-size: clamp(7.5rem, 11vw, 14.5rem);
+    border-width: 5px;
+  }
+
+  .colon {
+    font-size: clamp(6.5rem, 9.5vw, 12rem);
+  }
+
+  .photo-frame {
+    width: clamp(190px, 17vw, 320px);
+    border-width: 4px;
+    opacity: 0.86;
+  }
+
+  .times-up {
+    font-size: clamp(6.5rem, 11vw, 13.5rem);
+  }
 }
