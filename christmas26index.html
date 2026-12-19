@@ -10,22 +10,21 @@
 
   <!-- Layer 1: Background Photos -->
   <div class="layer-photos">
-    <!-- Replace src paths with your photos in static/photos/ -->
     <div class="photo-frame photo-1">
-      <img src="{{ url_for('static', filename='photos/photo1.jpg') }}" alt="Christmas memory 1" onerror="this.style.display='none'" />
+      <img src="{{ url_for('static', filename='photos/photo1.jpg') }}" alt="Christmas memory 1" onerror="this.parentElement.style.display='none'" />
     </div>
     <div class="photo-frame photo-2">
-      <img src="{{ url_for('static', filename='photos/photo2.jpg') }}" alt="Christmas memory 2" onerror="this.style.display='none'" />
+      <img src="{{ url_for('static', filename='photos/photo2.jpg') }}" alt="Christmas memory 2" onerror="this.parentElement.style.display='none'" />
     </div>
     <div class="photo-frame photo-3">
-      <img src="{{ url_for('static', filename='photos/photo3.jpg') }}" alt="Christmas memory 3" onerror="this.style.display='none'" />
+      <img src="{{ url_for('static', filename='photos/photo3.jpg') }}" alt="Christmas memory 3" onerror="this.parentElement.style.display='none'" />
     </div>
     <div class="photo-frame photo-4">
-      <img src="{{ url_for('static', filename='photos/photo4.jpg') }}" alt="Christmas memory 4" onerror="this.style.display='none'" />
+      <img src="{{ url_for('static', filename='photos/photo4.jpg') }}" alt="Christmas memory 4" onerror="this.parentElement.style.display='none'" />
     </div>
   </div>
 
-  <!-- Layer 2: Snow Canvas -->
+  <!-- Layer 2: Snow & Snowflakes Canvas -->
   <canvas id="snow-canvas"></canvas>
 
   <!-- Layer 3: Foreground UI -->
@@ -33,16 +32,14 @@
     <h1 class="title">Christmas Eve Game</h1>
 
     <div class="timer-stage">
-      <!-- Flip Digits -->
       <div class="timer-grid" id="timer-grid">
-        <div class="digit-card" data-slot="m1"><span>1</span></div>
-        <div class="digit-card" data-slot="m2"><span>0</span></div>
+        <div class="digit-card" data-slot="m1"><span class="digit-value">1</span></div>
+        <div class="digit-card" data-slot="m2"><span class="digit-value">0</span></div>
         <div class="colon">:</div>
-        <div class="digit-card" data-slot="s1"><span>0</span></div>
-        <div class="digit-card" data-slot="s2"><span>0</span></div>
+        <div class="digit-card" data-slot="s1"><span class="digit-value">0</span></div>
+        <div class="digit-card" data-slot="s2"><span class="digit-value">0</span></div>
       </div>
 
-      <!-- Time's Up Banner -->
       <div class="times-up" id="times-up" aria-hidden="true">
         <span>T</span><span>I</span><span>M</span><span>E</span><span>'</span><span>S</span>
         <span class="space"></span>
@@ -50,7 +47,6 @@
       </div>
     </div>
 
-    <!-- Snowflake Control Button -->
     <div class="controls">
       <button id="toggle-btn" class="snowflake-btn" aria-label="Start or Pause Timer">
         <img
@@ -66,6 +62,10 @@
       <button id="reset-btn" class="reset-btn">Reset to 10:00</button>
     </div>
   </main>
+
+  <!-- Optional Audio Players -->
+  <audio id="bgm-player" preload="none"></audio>
+  <audio id="timesup-player" src="{{ url_for('static', filename='timesUp.mp3') }}" preload="auto"></audio>
 
   <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
