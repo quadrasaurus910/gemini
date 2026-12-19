@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Christmas Eve Countdown</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body class="state-idle">
+
+  <!-- Layer 1: Background Photos -->
+  <div class="layer-photos">
+    <!-- Replace src paths with your photos in static/photos/ -->
+    <div class="photo-frame photo-1">
+      <img src="{{ url_for('static', filename='photos/photo1.jpg') }}" alt="Christmas memory 1" onerror="this.style.display='none'" />
+    </div>
+    <div class="photo-frame photo-2">
+      <img src="{{ url_for('static', filename='photos/photo2.jpg') }}" alt="Christmas memory 2" onerror="this.style.display='none'" />
+    </div>
+    <div class="photo-frame photo-3">
+      <img src="{{ url_for('static', filename='photos/photo3.jpg') }}" alt="Christmas memory 3" onerror="this.style.display='none'" />
+    </div>
+    <div class="photo-frame photo-4">
+      <img src="{{ url_for('static', filename='photos/photo4.jpg') }}" alt="Christmas memory 4" onerror="this.style.display='none'" />
+    </div>
+  </div>
+
+  <!-- Layer 2: Snow Canvas -->
+  <canvas id="snow-canvas"></canvas>
+
+  <!-- Layer 3: Foreground UI -->
+  <main class="layer-foreground">
+    <h1 class="title">Christmas Eve Game</h1>
+
+    <div class="timer-stage">
+      <!-- Flip Digits -->
+      <div class="timer-grid" id="timer-grid">
+        <div class="digit-card" data-slot="m1"><span>1</span></div>
+        <div class="digit-card" data-slot="m2"><span>0</span></div>
+        <div class="colon">:</div>
+        <div class="digit-card" data-slot="s1"><span>0</span></div>
+        <div class="digit-card" data-slot="s2"><span>0</span></div>
+      </div>
+
+      <!-- Time's Up Banner -->
+      <div class="times-up" id="times-up" aria-hidden="true">
+        <span>T</span><span>I</span><span>M</span><span>E</span><span>'</span><span>S</span>
+        <span class="space"></span>
+        <span>U</span><span>P</span><span>!</span>
+      </div>
+    </div>
+
+    <!-- Snowflake Control Button -->
+    <div class="controls">
+      <button id="toggle-btn" class="snowflake-btn" aria-label="Start or Pause Timer">
+        <img
+          src="{{ url_for('static', filename='snowflake.png') }}"
+          alt=""
+          class="snowflake-img"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+        />
+        <span class="snowflake-fallback" style="display:none;">&#10052;</span>
+        <span id="btn-label" class="btn-label">START</span>
+      </button>
+
+      <button id="reset-btn" class="reset-btn">Reset to 10:00</button>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
