@@ -179,7 +179,6 @@ function updateDisplay() {
   const foldMs = getFoldDurationMs(whole);
   const halfSec = foldMs / 2000;
 
-  // Check if we're within half a fold duration before the next second tick
   const nextWhole = Math.max(0, whole - 1);
   const approachingNextTick =
     appState === "running" &&
@@ -198,18 +197,15 @@ function updateDisplay() {
       return;
     }
 
-    // If a fold was started early and we've crossed into the new second (midpoint), swap text!
     if (st.folding && st.pendingChar !== null && st.char !== targetNow) {
       cards[key].querySelector(".digit-value").textContent = targetNow;
       st.char = targetNow;
       st.pendingChar = null;
     }
 
-    // Start fold half a fold-duration before the upcoming change so midpoint hits on the tick
     if (!st.folding && st.char === targetNow && targetNext !== targetNow && approachingNextTick) {
       startFold(key, targetNext, foldMs);
     } else if (!st.folding && st.char !== targetNow) {
-      // Fallback if page just loaded mid-second or jumped
       setInstant(key, targetNow);
     }
   });
@@ -227,93 +223,99 @@ function updateDisplay() {
   requestAnimationFrame(updateDisplay);
 }
 
-// --- Snow Dots + Drawn Snowflakes ---
+// --- Pre-Rendered Snowflake Sprite + Snow Dots ---
 const canvas = document.getElementById("snow-canvas");
 const ctx = canvas.getContext("2d");
+const flakeSprite = document.createElement("canvas");
+flakeSprite.width = 32;
+flakeSprite.height = 32;
 let particles = [];
+
+function buildFlakeSprite() {
+  const fctx = flakeSprite.getContext("2d");
+  fctx.clearRect(0, 0, 32, 32);
+  fctx.save();
+  fctx.translate(16, 16);
+  fctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+  fctx.lineWidth = 2;
+  fctx.lineCap = "round";
+
+  for (let arm = 0; arm < 6; arm++) {
+    fctx.rotate(Math.PI / 3);
+    fctx.beginPath();
+    fctx.moveTo(0, 0);
+    fctx.lineTo(0, -13);
+    fctx.moveTo(0, -8);
+    fctx.lineTo(-4, -11.5);
+    fctx.moveTo(0, -8);
+    fctx.lineTo(4, -11.5);
+    fctx.stroke();
+  }
+  fctx.restore();
+}
 
 function buildParticles() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
 
-  // Scale density nicely for phones, tablets, and large widescreen TVs
-  const areaScale = (canvas.width * canvas.height) / (1280 * 720);
-  const totalCount = Math.min(260, Math.max(80, Math.round(115 * areaScale)));
+  const totalCount = canvas.width >= 1280 ? 90 : 65;
+  const bigScreenBoost = canvas.width >= 1280 ? 1.25 : 1.0;
 
   particles = Array.from({ length: totalCount }, (_, i) => {
-    const isFlake = i % 4 === 0; // ~25% crisp 6-arm snowflakes, ~75% soft snow dots
-    const bigScreenBoost = canvas.width >= 1280 ? 1.35 : 1.0;
+    const isFlake = i % 4 === 0;
     return {
       isFlake,
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
-      r: (isFlake ? Math.random() * 5 + 4.5 : Math.random() * 3.2 + 1.4) * bigScreenBoost,
-      speed: (Math.random() * 1.3 + 0.45) * (isFlake ? 0.85 : 1.05),
-      drift: Math.random() * 0.7 - 0.35,
+      size: (isFlake ? Math.random() * 10 + 12 : Math.random() * 5 + 3) * bigScreenBoost,
+      speed: (Math.random() * 1.2 + 0.5) * (isFlake ? 0.85 : 1.05),
+      drift: Math.random() * 0.6 - 0.3,
       angle: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.02,
-      alpha: Math.random() * 0.45 + 0.45,
+      spin: (Math.random() - 0.5) * 0.015,
+      alpha: Math.random() * 0.4 + 0.45,
     };
   });
-}
-
-function drawSixArmSnowflake(p) {
-  ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.rotate(p.angle);
-  ctx.strokeStyle = `rgba(255, 255, 255, ${p.alpha})`;
-  ctx.lineWidth = Math.max(1.2, p.r * 0.22);
-  ctx.lineCap = "round";
-
-  for (let arm = 0; arm < 6; arm++) {
-    ctx.rotate(Math.PI / 3);
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(0, -p.r);
-    // Small V branches near tip
-    const branchY = -p.r * 0.62;
-    const branchLen = p.r * 0.32;
-    ctx.moveTo(0, branchY);
-    ctx.lineTo(-branchLen * 0.7, branchY - branchLen * 0.7);
-    ctx.moveTo(0, branchY);
-    ctx.lineTo(branchLen * 0.7, branchY - branchLen * 0.7);
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 function drawSnow() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   for (const p of particles) {
+    ctx.globalAlpha = p.alpha;
     if (p.isFlake) {
-      drawSixArmSnowflake(p);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.angle);
+      ctx.drawImage(flakeSprite, -p.size / 2, -p.size / 2, p.size, p.size);
+      ctx.restore();
       p.angle += p.spin;
     } else {
-      ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+      ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2);
       ctx.fill();
     }
 
     p.y += p.speed;
-    p.x += p.drift + Math.sin(p.angle) * 0.25;
+    p.x += p.drift;
 
-    if (p.y > canvas.height + 16) {
-      p.y = -16;
+    if (p.y > canvas.height + 24) {
+      p.y = -24;
       p.x = Math.random() * canvas.width;
     }
-    if (p.x > canvas.width + 16) p.x = -16;
-    if (p.x < -16) p.x = canvas.width + 16;
+    if (p.x > canvas.width + 24) p.x = -24;
+    if (p.x < -24) p.x = canvas.width + 24;
   }
 
+  ctx.globalAlpha = 1;
   requestAnimationFrame(drawSnow);
 }
 
 window.addEventListener("resize", buildParticles);
+buildFlakeSprite();
 buildParticles();
 loadPlaylist();
 pollServer();
-setInterval(pollServer, 500);
+setInterval(pollServer, 1000);
 updateDisplay();
 drawSnow();
