@@ -8,6 +8,9 @@ const btnLabel = document.getElementById("btn-label");
 const bgmPlayer = document.getElementById("bgm-player");
 const timesupPlayer = document.getElementById("timesup-player");
 
+const BGM_BASE_VOLUME = 0.85;
+const FADE_WINDOW_SEC = 2.5;
+
 let appState = "idle";
 let prevAppState = "idle";
 let syncedRemaining = 600;
@@ -20,7 +23,7 @@ const slotState = {
   s2: { char: "0", folding: false, pendingChar: null },
 };
 
-// --- Optional Audio ---
+// --- Optional Audio & Volume Taper ---
 let playlist = [];
 let trackIndex = 0;
 
@@ -39,6 +42,7 @@ function playCurrentTrack() {
   if (!playlist.length) return;
   const filename = playlist[trackIndex % playlist.length];
   bgmPlayer.src = `/static/songs/${encodeURIComponent(filename)}`;
+  bgmPlayer.volume = BGM_BASE_VOLUME;
   bgmPlayer.play().catch(() => {});
 }
 
@@ -56,13 +60,27 @@ function triggerTimesUpSound() {
   } catch (_) {}
 }
 
+function updateBgmVolume(displaySeconds) {
+  if (!playlist.length || bgmPlayer.paused) return;
+
+  if (appState === "running" && displaySeconds <= FADE_WINDOW_SEC) {
+    const ratio = Math.max(0, displaySeconds / FADE_WINDOW_SEC);
+    bgmPlayer.volume = BGM_BASE_VOLUME * ratio;
+  } else {
+    bgmPlayer.volume = BGM_BASE_VOLUME;
+  }
+}
+
 function syncAudioWithState(newState) {
   if (newState === "running") {
     if (playlist.length) {
       if (!bgmPlayer.src) {
         playCurrentTrack();
-      } else if (bgmPlayer.paused) {
-        bgmPlayer.play().catch(() => {});
+      } else {
+        bgmPlayer.volume = BGM_BASE_VOLUME;
+        if (bgmPlayer.paused) {
+          bgmPlayer.play().catch(() => {});
+        }
       }
     }
   } else if (newState === "paused") {
@@ -70,9 +88,11 @@ function syncAudioWithState(newState) {
   } else if (newState === "idle") {
     bgmPlayer.pause();
     bgmPlayer.currentTime = 0;
+    bgmPlayer.volume = BGM_BASE_VOLUME;
   } else if (newState === "finished") {
     bgmPlayer.pause();
     bgmPlayer.currentTime = 0;
+    bgmPlayer.volume = BGM_BASE_VOLUME;
     if (prevAppState !== "finished") {
       triggerTimesUpSound();
     }
@@ -162,12 +182,49 @@ function setInstant(key, char) {
   card.querySelector(".digit-value").textContent = char;
 }
 
+// --- Progressive Snow Weather Profile ---
+function getWeatherProfile(displaySeconds) {
+  if (appState !== "running") {
+    return { speedMult: 0.8, wind: 0.15, gust: 0.12 };
+  }
+  if (displaySeconds > 300) {
+    // First 5 minutes: gentle snow
+    return { speedMult: 0.75, wind: 0.15, gust: 0.12 };
+  }
+  if (displaySeconds > 240) {
+    // 5:00 -> 4:00 left
+    return { speedMult: 1.0, wind: 0.45, gust: 0.25 };
+  }
+  if (displaySeconds > 180) {
+    // 4:00 -> 3:00 left
+    return { speedMult: 1.3, wind: 0.85, gust: 0.4 };
+  }
+  if (displaySeconds > 120) {
+    // 3:00 -> 2:00 left
+    return { speedMult: 1.65, wind: 1.35, gust: 0.55 };
+  }
+  if (displaySeconds > 60) {
+    // 2:00 -> 1:00 left
+    return { speedMult: 2.05, wind: 1.9, gust: 0.7 };
+  }
+  if (displaySeconds > 10) {
+    // Final minute: brisk storm
+    return { speedMult: 2.55, wind: 2.6, gust: 0.9 };
+  }
+  // Final 10 seconds: near-blizzard
+  return { speedMult: 3.2, wind: 3.5, gust: 1.2 };
+}
+
+let currentDisplaySeconds = 600;
+
 function updateDisplay() {
   let displaySeconds = syncedRemaining;
   if (appState === "running") {
     const elapsed = (performance.now() - lastSyncLocal) / 1000;
     displaySeconds = Math.max(0, syncedRemaining - elapsed);
   }
+  currentDisplaySeconds = displaySeconds;
+  updateBgmVolume(displaySeconds);
 
   const { whole, digits } = formatClockParts(displaySeconds);
   if (whole <= 0 && appState === "running") {
@@ -268,17 +325,21 @@ function buildParticles() {
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       size: (isFlake ? Math.random() * 10 + 12 : Math.random() * 5 + 3) * bigScreenBoost,
-      speed: (Math.random() * 1.2 + 0.5) * (isFlake ? 0.85 : 1.05),
-      drift: Math.random() * 0.6 - 0.3,
+      baseSpeed: (Math.random() * 1.1 + 0.45) * (isFlake ? 0.85 : 1.05),
+      drift: Math.random() * 0.5 - 0.25,
       angle: Math.random() * Math.PI * 2,
       spin: (Math.random() - 0.5) * 0.015,
+      phase: Math.random() * Math.PI * 2,
       alpha: Math.random() * 0.4 + 0.45,
     };
   });
 }
 
-function drawSnow() {
+function drawSnow(nowMs) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const weather = getWeatherProfile(currentDisplaySeconds);
+  const gustWave = Math.sin(nowMs * 0.0012) * weather.gust;
 
   for (const p of particles) {
     ctx.globalAlpha = p.alpha;
@@ -288,7 +349,7 @@ function drawSnow() {
       ctx.rotate(p.angle);
       ctx.drawImage(flakeSprite, -p.size / 2, -p.size / 2, p.size, p.size);
       ctx.restore();
-      p.angle += p.spin;
+      p.angle += p.spin * weather.speedMult;
     } else {
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
@@ -296,15 +357,19 @@ function drawSnow() {
       ctx.fill();
     }
 
-    p.y += p.speed;
-    p.x += p.drift;
+    const sway = Math.sin(nowMs * 0.002 + p.phase) * (0.25 + weather.gust * 0.35);
+    p.y += p.baseSpeed * weather.speedMult;
+    p.x += p.drift + weather.wind + gustWave + sway;
 
-    if (p.y > canvas.height + 24) {
-      p.y = -24;
-      p.x = Math.random() * canvas.width;
+    if (p.y > canvas.height + 28) {
+      p.y = -28;
+      p.x = Math.random() * (canvas.width + 180) - 90;
     }
-    if (p.x > canvas.width + 24) p.x = -24;
-    if (p.x < -24) p.x = canvas.width + 24;
+    if (p.x > canvas.width + 32) {
+      p.x = -32;
+    } else if (p.x < -32) {
+      p.x = canvas.width + 32;
+    }
   }
 
   ctx.globalAlpha = 1;
@@ -318,4 +383,4 @@ loadPlaylist();
 pollServer();
 setInterval(pollServer, 1000);
 updateDisplay();
-drawSnow();
+requestAnimationFrame(drawSnow);
