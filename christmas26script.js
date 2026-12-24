@@ -38,18 +38,19 @@ async function loadPlaylist() {
   }
 }
 
-function playCurrentTrack() {
+function playTrackAt(index) {
   if (!playlist.length) return;
-  const filename = playlist[trackIndex % playlist.length];
+  trackIndex = ((index % playlist.length) + playlist.length) % playlist.length;
+  const filename = playlist[trackIndex];
   bgmPlayer.src = `/static/songs/${encodeURIComponent(filename)}`;
+  bgmPlayer.load();
   bgmPlayer.volume = BGM_BASE_VOLUME;
   bgmPlayer.play().catch(() => {});
 }
 
 bgmPlayer.addEventListener("ended", () => {
   if (appState === "running" && playlist.length) {
-    trackIndex = (trackIndex + 1) % playlist.length;
-    playCurrentTrack();
+    playTrackAt(trackIndex + 1);
   }
 });
 
@@ -74,8 +75,8 @@ function updateBgmVolume(displaySeconds) {
 function syncAudioWithState(newState) {
   if (newState === "running") {
     if (playlist.length) {
-      if (!bgmPlayer.src) {
-        playCurrentTrack();
+      if (!bgmPlayer.getAttribute("src")) {
+        playTrackAt(trackIndex);
       } else {
         bgmPlayer.volume = BGM_BASE_VOLUME;
         if (bgmPlayer.paused) {
@@ -87,12 +88,16 @@ function syncAudioWithState(newState) {
     bgmPlayer.pause();
   } else if (newState === "idle") {
     bgmPlayer.pause();
-    bgmPlayer.currentTime = 0;
+    bgmPlayer.removeAttribute("src");
+    bgmPlayer.load();
     bgmPlayer.volume = BGM_BASE_VOLUME;
+    trackIndex = 0;
   } else if (newState === "finished") {
     bgmPlayer.pause();
-    bgmPlayer.currentTime = 0;
+    bgmPlayer.removeAttribute("src");
+    bgmPlayer.load();
     bgmPlayer.volume = BGM_BASE_VOLUME;
+    trackIndex = 0;
     if (prevAppState !== "finished") {
       triggerTimesUpSound();
     }
@@ -379,8 +384,11 @@ function drawSnow(nowMs) {
 window.addEventListener("resize", buildParticles);
 buildFlakeSprite();
 buildParticles();
-loadPlaylist();
-pollServer();
-setInterval(pollServer, 1000);
+
+(async function init() {
+  await loadPlaylist();
+  await pollServer();
+  setInterval(pollServer, 1000);
+})();
 updateDisplay();
 requestAnimationFrame(drawSnow);
