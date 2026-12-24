@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Rollin with my Snomies</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon.png') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
 </head>
 <body class="state-idle">
@@ -29,7 +30,9 @@
 
   <!-- Layer 3: Foreground UI -->
   <main class="layer-foreground">
-    <h1 class="title">Rollin with my Snomies</h1>
+    <header class="page-header">
+      <h1 class="title">Rollin with my Snomies</h1>
+    </header>
 
     <div class="timer-stage">
       <div class="timer-grid" id="timer-grid">
@@ -64,7 +67,7 @@
   </main>
 
   <!-- Optional Audio Players -->
-  <audio id="bgm-player" preload="none"></audio>
+  <audio id="bgm-player" preload="auto"></audio>
   <audio id="timesup-player" src="{{ url_for('static', filename='timesUp.mp3') }}" preload="auto"></audio>
 
   <script src="{{ url_for('static', filename='script.js') }}"></script>
