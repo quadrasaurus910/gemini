@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -49,7 +50,15 @@ def get_remaining():
     return timer["remaining"]
 
 
+def song_sort_key(path: Path):
+    match = re.search(r"LoFiChristmas(\d+)", path.stem, re.IGNORECASE)
+    if match:
+        return (0, int(match.group(1)), path.name.lower())
+    return (1, 0, path.name.lower())
+
+
 @app.route("/")
+@app.route("/rollin-with-my-snomies")
 def index():
     keep_display_awake()
     return render_template("index.html")
@@ -72,10 +81,10 @@ def list_songs():
     if not SONGS_DIR.exists() or not SONGS_DIR.is_dir():
         return jsonify([])
     files = sorted(
-        f.name for f in SONGS_DIR.iterdir()
-        if f.is_file() and f.suffix.lower() in AUDIO_EXTS
+        (f for f in SONGS_DIR.iterdir() if f.is_file() and f.suffix.lower() in AUDIO_EXTS),
+        key=song_sort_key,
     )
-    return jsonify(files)
+    return jsonify([f.name for f in files])
 
 
 @app.route("/toggle", methods=["POST"])
