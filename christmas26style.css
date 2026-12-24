@@ -25,34 +25,6 @@ body {
   justify-content: center;
 }
 
-/* Lightweight GPU-friendly vignette pulse for final minute / final 10s */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle, transparent 48%, rgba(230, 57, 70, 0.55) 100%);
-  will-change: opacity;
-}
-
-body.phase-final-minute::before {
-  opacity: 1;
-  animation: vignettePulse 1.5s infinite ease-in-out;
-}
-
-body.phase-final-ten::before {
-  opacity: 1;
-  background: radial-gradient(circle, transparent 42%, rgba(255, 30, 30, 0.78) 100%);
-  animation: vignettePulse 0.45s infinite alternate;
-}
-
-@keyframes vignettePulse {
-  0%, 100% { opacity: 0.35; }
-  50%      { opacity: 0.95; }
-}
-
 /* --- Layer 1: Background Photos --- */
 .layer-photos {
   position: fixed;
@@ -71,7 +43,6 @@ body.phase-final-ten::before {
   overflow: hidden;
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
   opacity: 0.78;
-  will-change: transform;
 }
 
 .photo-frame img {
@@ -108,8 +79,8 @@ body.phase-final-ten::before {
 }
 
 .title {
-  font-size: clamp(1.4rem, 3.8vw, 3rem);
-  letter-spacing: 0.09em;
+  font-size: clamp(1.35rem, 3.6vw, 2.9rem);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-gold);
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.75);
@@ -128,7 +99,6 @@ body.phase-final-ten::before {
   justify-content: center;
   gap: clamp(0.35rem, 1.4vw, 1.25rem);
   transition: transform 0.9s cubic-bezier(0.55, -0.3, 0.7, 0.1), opacity 0.8s ease;
-  will-change: transform;
 }
 
 .digit-card {
@@ -146,7 +116,7 @@ body.phase-final-ten::before {
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65);
   transform-style: preserve-3d;
   position: relative;
-  will-change: transform;
+  transition: border-color 0.25s ease;
 }
 
 /* Center crease line where the card folds into a thin line */
@@ -203,7 +173,7 @@ body.phase-final-ten {
 
 body.phase-final-ten .digit-card {
   color: #fff3f3;
-  text-shadow: 0 0 24px rgba(255, 42, 42, 0.9);
+  text-shadow: 0 0 20px rgba(255, 42, 42, 0.8);
 }
 
 body.phase-final-ten .digit-card.folding {
@@ -334,7 +304,7 @@ body.state-finished .times-up span {
 /* --- Widescreen TV Boost --- */
 @media (min-width: 1280px) {
   .title {
-    font-size: clamp(2.4rem, 3.4vw, 4.2rem);
+    font-size: clamp(2.3rem, 3.3vw, 4.1rem);
   }
 
   .digit-card {
